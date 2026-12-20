@@ -376,6 +376,13 @@ check_libraries() {
         return
     fi
     _failed=0
+    if [ "$APP" = BoostDeck ]; then
+        if [ ! -x "$SRC/$SOURCE/boostdeck-most" ] ||
+           ! LD_LIBRARY_PATH=$LIBS "$SRC/$SOURCE/boostdeck-most" --check-libs; then
+            stop "BoostDeck MOST worker or its vmost API is unavailable"
+            _failed=1
+        fi
+    fi
     for _f in "$SRC/$SOURCE/lib$APP.so" "$SRC/$SOURCE/$WORKER" "$SRC/$SOURCE/ena-gateway"; do
         _out=$(LD_TRACE_LOADED_OBJECTS=1 LD_WARN=yes LD_BIND_NOW=yes LD_LIBRARY_PATH=$LIBS "$LOADER" "$_f" 2>&1 |
             grep -E 'not found|undefined symbol|not defined in file')
@@ -521,7 +528,18 @@ do_install() {
     # The new rules cover every app, an older one still installed included.
     # shellcheck disable=SC2086 # a rule's words are separate iptables arguments
     iptables_del $RULE_HSFZ_OLD
-    if ! gateway_setup ""; then
+    _source=
+    _local_only=0
+    if [ "$APP" = ShiftDeck ]; then
+        [ -r "$DATA/shiftdeck-source" ] && read -r _source <"$DATA/shiftdeck-source"
+        [ "$_source" = A ] || _local_only=1
+    elif [ "$APP" = BoostDeck ]; then
+        [ -r "$DATA/boostdeck-source" ] && read -r _source <"$DATA/boostdeck-source"
+        [ "$_source" = E ] || _local_only=1
+    fi
+    if [ "$_local_only" = 1 ]; then
+        say "Using the local CDS/MOST source: no Ethernet gateway is required."
+    elif ! gateway_setup ""; then
         say "Without the gateway the app shows no data. Run 'sh $TARGET/setup.sh gateway' with the ignition on."
     fi
     say "Restart iDrive (hold the volume knob for 30 seconds) to load $NAME under My Vehicle."
