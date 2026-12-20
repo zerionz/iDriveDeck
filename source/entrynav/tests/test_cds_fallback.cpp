@@ -86,6 +86,17 @@ int main() {
     assert(cds.get(CdsFallback::LON_ACCEL,value) && value==-0.25);
     app.publish("engine.torque","{\"torque\":123}");
     assert(cds.get(CdsFallback::TORQUE,value) && value==123);
+    // A complete ShiftDeck CDS-only subscription needs no gateway or worker.
+    cds.stop();
+    cds.start(app,(1u<<CdsFallback::ENGINE_RPM)|(1u<<CdsFallback::ROAD_SPEED),3000);
+    cds.poll(4500);
+    assert(app.handlers.size()==2);
+    app.publish("engine.RPMSpeed","{\"RPMSpeed\":842}");
+    app.publish("driving.speedActual","{\"speedActual\":0}");
+    assert(cds.get(CdsFallback::RPM,value) && value==842);
+    assert(cds.get(CdsFallback::SPEED,value) && value==0);
+    app.publish("engine.RPMSpeed","{\"error\":400}");
+    assert(!cds.get(CdsFallback::RPM,value));
     cds.stop();
     assert(app.handlers.empty() && !cds.get(CdsFallback::RPM,value));
     return 0;

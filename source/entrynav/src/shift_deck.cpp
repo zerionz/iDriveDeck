@@ -19,6 +19,7 @@ const unsigned kVisiblePollMs=16u, kHiddenPollMs=150u, kEaseMs=50u;
 const unsigned kBarFullRpm=8000u;
 // The Speed setting: M (MPH, upstream's unit, until one is picked) or K (km/h) on one line.
 const char kSpeedFile[]=ENA_DATA_DIR "/shiftdeck-speed";
+const char kSourceFile[]=ENA_DATA_DIR "/shiftdeck-source";
 const char kTargetFile[]=ENA_DATA_DIR "/shift-target";
 const char* const kSpeedUnits[]={"MPH","km/h"};
 }
@@ -36,6 +37,7 @@ class ShiftDeck : public bmw::PluginApp {
     int rpm_,kph_;
     bool shift_;
     bool metric_;
+    bool cds_only_;
     double rpm_from_;      // the revs shown when the latest reading arrived
     uint64_t rpm_started_; // when it arrived; 0 shows the reading as it is
 
@@ -167,7 +169,7 @@ public:
               bmw::RHMIInterfaceVersion version,const bmw::Bundle& cfg,const bmw::Bundle& res)
         : PluginApp(d,name,maj,min,version,cfg,res),socket_(-1),child_(-1),generation_(0),
           visible_(false),target_(kDefaultTarget),retry_at_(0),bar_(0),lights_(0),
-          rpm_(-2),kph_(-2),shift_(false),metric_(false),rpm_from_(0),rpm_started_(0) {
+          rpm_(-2),kph_(-2),shift_(false),metric_(false),cds_only_(true),rpm_from_(0),rpm_started_(0) {
         memset(&frame_,0,sizeof frame_);
     }
     virtual ~ShiftDeck() { shutdown(); }
@@ -220,6 +222,7 @@ public:
             target_=static_cast<unsigned>(saved-'A');
         showTarget();
         selectSpeedUnit(load_setting(kSpeedFile,'M')=='K');
+        cds_only_=load_setting(kSourceFile,'C')!='A';
         cds_.start(*this,(1u<<CdsFallback::ENGINE_RPM)|(1u<<CdsFallback::ROAD_SPEED),bd_mono_ms());
         postPoll();
         return true;
@@ -232,7 +235,7 @@ public:
         reap();
         uint64_t now=bd_mono_ms();
         cds_.poll(now);
-        if (socket_>=0 && visible_ && child_<=0 && now>=retry_at_) {
+        if (!cds_only_ && socket_>=0 && visible_ && child_<=0 && now>=retry_at_) {
             char host[16];
             if (installed_gateway(host)) {
                 const char* args[]={kShiftWorker,"--host",host,0};
