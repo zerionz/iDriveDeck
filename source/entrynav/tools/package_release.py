@@ -44,8 +44,8 @@ class Plugin:
 
 
 PLUGINS = [
-    Plugin("boostdeck", "BoostDeck", "BoostDeck", "boostdeck-collector", "boostdeck-temperature"),
-    Plugin("shiftdeck", "ShiftDeck", "ShiftDeck", "shift-deck", "shiftdeck-speed shift-target"),
+    Plugin("boostdeck", "BoostDeck", "BoostDeck", "boostdeck-collector", "boostdeck-temperature boostdeck-source"),
+    Plugin("shiftdeck", "ShiftDeck", "ShiftDeck", "shift-deck", "shiftdeck-speed shift-target shiftdeck-source"),
     Plugin("bm3-maps", "Bm3Maps", "Bootmod3 Suite", "bm3-maps", "bm3-marker-address", former_name="BM3 Maps"),
     Plugin("mhd-maps", "MhdMaps", "MHD+ Suite", "mhd-maps"),
     Plugin("engine-codes", "EngineCodes", "Engine Fault Codes", "engine-codes"),
@@ -119,6 +119,8 @@ def release_files(plugin: Plugin, version):
         files[f"{base}/{name}"] = entry
     files[f"{base}/lib{plugin.app}.so"] = (arm(ARM / f"lib{plugin.app}.so"), 0o644)
     files[f"{base}/{plugin.worker}"] = (arm(ARM / plugin.worker), 0o755)
+    if plugin.id == "boostdeck":
+        files[f"{base}/boostdeck-most"] = (arm(ARM / "boostdeck-most"), 0o755)
     files[f"{base}/ena-gateway"] = (arm(ARM / "ena-gateway"), 0o755)
     manifest = unix_text(PLUGIN / f"{plugin.app}.manifest")
     files[f"{base}/{plugin.app}.manifest"] = (manifest, 0o644)

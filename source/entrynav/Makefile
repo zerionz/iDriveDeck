@@ -186,3 +186,22 @@ arm: build-arm/libWarmDeck.so build-arm/libLaunchDeck.so build-arm/libHybridDeck
 port-workers: build/warmdeck-collector build/launch-drive-worker build/hybriddeck-collector build/road-jet build/beamer build/xdrive-control build/mgflasher
 port-syntax:
 	for f in $(PORT_DIR)/plugins/*.cpp; do $(CXX) -std=gnu++98 -Wall -Wextra -Werror -fsyntax-only $(PORT_INCLUDES) "$$f" || exit 1; done
+
+# Isolated read-only EntryNav2 MOST collector; never linked into HmiMain3D.
+build/boostdeck-most: src/boostdeck_most.c $(CORE) $(HEADERS) | build
+	$(CC) $(CFLAGS) -Isrc src/boostdeck_most.c $(CORE) -lm -ldl -o $@
+
+build/test-boostdeck-most: tests/test_boostdeck_most.c src/boostdeck_most.c $(CORE) $(HEADERS) | build
+	$(CC) $(CFLAGS) -Isrc tests/test_boostdeck_most.c $(CORE) -lm -ldl -o $@
+
+.PHONY: test-boostdeck-most
+test-boostdeck-most: build/test-boostdeck-most
+	./build/test-boostdeck-most
+
+build-arm/boostdeck-most: src/boostdeck_most.c $(CORE) $(HEADERS) | build-arm
+	$(ARM_CC) $(ARM_CFLAGS) -Isrc src/boostdeck_most.c $(CORE) -lm -ldl -o $@
+
+arm: build-arm/boostdeck-most
+
+# Include the new safety/framing checks in the standard host suite.
+test: test-boostdeck-most

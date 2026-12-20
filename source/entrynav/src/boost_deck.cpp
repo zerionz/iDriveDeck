@@ -165,6 +165,14 @@ bool BoostDeck::gaugeVisibility(const bmw::Parcel& event) {
 void BoostDeck::startVisibleCollector() {
     if (!gauges_visible_ || collector_>0 || fd_<0 ||
         bd_mono_ms()<retry_at_) return;
+    // MINI fork: the isolated worker reads DME gauges over MOST by default.
+    // An explicit E setting preserves the original Ethernet collector.
+    if (load_setting(ENA_DATA_DIR "/boostdeck-source",'M')!='E') {
+        const char* args[]={ENA_PLUGIN_DIR "/BoostDeck/boostdeck-most","--session",0};
+        collector_=launch(args,-1);
+        retry_at_=bd_mono_ms()+2000;
+        return;
+    }
     char host[16];
     if (!installed_gateway(host)) { retry_at_=bd_mono_ms()+2000; return; }
     const char *args[]={kCollector,"--host",host,"--session",0};
